@@ -1,24 +1,29 @@
-# Codemagic workflow that holds a macOS builder open for an interactive shell.
+# Codemagic workflows that hold a macOS builder open for an interactive shell.
 #
 # Lives on branch `cinehaus-shell` of github.com/gengjiawen/circleci-demo-macos
 # (the only app in the Codemagic account). Push a change here, then copy it to
-# that branch. `node codemagic.mjs start` POSTs to this `shell` workflow.
+# that branch. `node codemagic.mjs start` POSTs to the `shell` workflow.
 #
 # Keep `Open a shell` and `Hold the machine` as separate steps: Codemagic only
 # serves a step's log after that step finishes, and the upterm JSON with the
 # session id is printed by the first step.
+#
+# `shell` is Xcode 27.2 (default). Its iOS 27.2 runtime has the iPhone Duo
+# simulator; the older 26.6 machine does not. `shell-26` stays for building
+# against the previous SDK when Xcode 27 breaks something.
 workflows:
   shell:
     name: Interactive shell
     instance_type: mac_mini_m2 # mac_mini_m4 is not on the current billing plan
     max_build_duration: 120
     environment:
-      xcode: "26.6"
+      xcode: "27.2"
     scripts:
       - name: Open a shell
         script: |
           sw_vers
           xcodebuild -version
+          xcrun simctl list runtimes
           sysctl -n hw.ncpu hw.memsize
           curl -fsSL -o /tmp/upterm.tgz https://github.com/owenthereal/upterm/releases/download/v0.41.1/upterm_darwin_arm64.tar.gz
           tar -xzf /tmp/upterm.tgz -C /tmp
@@ -29,4 +34,27 @@ workflows:
       - name: Hold the machine
         script: |
           # Stay alive until max_build_duration; the heartbeat shows up in the log.
+          while true; do date; sleep 300; done
+
+  shell-26:
+    name: Interactive shell (Xcode 26.6)
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: "26.6"
+    scripts:
+      - name: Open a shell
+        script: |
+          sw_vers
+          xcodebuild -version
+          xcrun simctl list runtimes
+          sysctl -n hw.ncpu hw.memsize
+          curl -fsSL -o /tmp/upterm.tgz https://github.com/owenthereal/upterm/releases/download/v0.41.1/upterm_darwin_arm64.tar.gz
+          tar -xzf /tmp/upterm.tgz -C /tmp
+          /tmp/upterm host --detach --accept --output json --skip-host-key-check \
+            --server 'ssh://uptermd.upterm.dev:22' \
+            --authorized-user 'github:gengjiawen'
+          echo UPTERM_READY
+      - name: Hold the machine
+        script: |
           while true; do date; sleep 300; done
