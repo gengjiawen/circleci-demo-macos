@@ -13,7 +13,7 @@ workflows:
           sysctl -n hw.ncpu hw.memsize
           curl -fsSL -o /tmp/upterm.tgz https://github.com/owenthereal/upterm/releases/download/v0.41.1/upterm_darwin_arm64.tar.gz
           tar -xzf /tmp/upterm.tgz -C /tmp
-          /tmp/upterm host --detach --accept --output json \
+          /tmp/upterm host --detach --accept --output json --skip-host-key-check \
             --server 'ssh://uptermd.upterm.dev:22' \
             --authorized-user 'github:gengjiawen'
           echo UPTERM_READY
