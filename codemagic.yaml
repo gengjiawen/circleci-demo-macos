@@ -6,7 +6,7 @@ workflows:
     environment:
       xcode: "26.6"
     scripts:
-      - name: Hold the machine
+      - name: Open a shell
         script: |
           sw_vers
           xcodebuild -version
@@ -17,7 +17,8 @@ workflows:
             --server 'ssh://uptermd.upterm.dev:22' \
             --authorized-user 'github:gengjiawen'
           echo UPTERM_READY
-          sleep 7000
+      - name: Hold the machine
+        script: sleep 7000
   macos_app:
     name: macOS App Build
     instance_type: mac_mini_m2 # use mac_mini_m4 if billing is enabled
