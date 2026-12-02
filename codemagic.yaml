@@ -1,7 +1,16 @@
+# Codemagic workflow that holds a macOS builder open for an interactive shell.
+#
+# Lives on branch `cinehaus-shell` of github.com/gengjiawen/circleci-demo-macos
+# (the only app in the Codemagic account). Push a change here, then copy it to
+# that branch. `node codemagic.mjs start` POSTs to this `shell` workflow.
+#
+# Keep `Open a shell` and `Hold the machine` as separate steps: Codemagic only
+# serves a step's log after that step finishes, and the upterm JSON with the
+# session id is printed by the first step.
 workflows:
   shell:
     name: Interactive shell
-    instance_type: mac_mini_m2
+    instance_type: mac_mini_m2 # mac_mini_m4 is not on the current billing plan
     max_build_duration: 120
     environment:
       xcode: "26.6"
@@ -18,27 +27,6 @@ workflows:
             --authorized-user 'github:gengjiawen'
           echo UPTERM_READY
       - name: Hold the machine
-        script: sleep 7000
-  macos_app:
-    name: macOS App Build
-    instance_type: mac_mini_m2 # use mac_mini_m4 if billing is enabled
-    max_build_duration: 60
-    environment:
-      xcode: "26.6" # keep in sync with .circleci/config.yml
-    scripts:
-      - name: Environment info
         script: |
-          sw_vers
-          xcodebuild -version
-          sysctl -n machdep.cpu.brand_string
-      - name: Build Application
-        script: |
-          start=$(date +%s)
-          xcodebuild -project circleci-demo-macos.xcodeproj \
-            -scheme circleci-demo-macos -configuration Release \
-            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO
-          echo "BUILD_SECONDS=$(( $(date +%s) - start ))"
-      - name: Compress app for storage
-        script: zip -r app.zip build/Release/circleci-demo-macos.app
-    artifacts:
-      - app.zip
+          # Stay alive until max_build_duration; the heartbeat shows up in the log.
+          while true; do date; sleep 300; done
